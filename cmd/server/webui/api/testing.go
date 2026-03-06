@@ -80,7 +80,7 @@ func (h *Handler) sendTestRequest(endpoint *storage.Endpoint) (string, error) {
 			},
 			"max_tokens": 16,
 		})
-	case "openai", "openai2":
+	case "openai":
 		url = fmt.Sprintf("%s/v1/chat/completions", endpoint.APIUrl)
 		model := endpoint.Model
 		if model == "" {
@@ -95,6 +95,27 @@ func (h *Handler) sendTestRequest(endpoint *storage.Endpoint) (string, error) {
 				},
 			},
 			"max_tokens": 16,
+		})
+	case "openai2":
+		url = fmt.Sprintf("%s/v1/responses", endpoint.APIUrl)
+		model := endpoint.Model
+		if model == "" {
+			model = "gpt-5-codex"
+		}
+		reqBody, err = json.Marshal(map[string]interface{}{
+			"model": model,
+			"input": []map[string]interface{}{
+				{
+					"type": "message",
+					"role": "user",
+					"content": []map[string]interface{}{
+						{
+							"type": "input_text",
+							"text": "你是什么模型?",
+						},
+					},
+				},
+			},
 		})
 	case "gemini":
 		model := endpoint.Model
@@ -177,12 +198,24 @@ func (h *Handler) sendTestRequest(endpoint *storage.Endpoint) (string, error) {
 				}
 			}
 		}
-	case "openai", "openai2":
+	case "openai":
 		if choices, ok := result["choices"].([]interface{}); ok && len(choices) > 0 {
 			if choice, ok := choices[0].(map[string]interface{}); ok {
 				if message, ok := choice["message"].(map[string]interface{}); ok {
 					if content, ok := message["content"].(string); ok {
 						return content, nil
+					}
+				}
+			}
+		}
+	case "openai2":
+		if output, ok := result["output"].([]interface{}); ok && len(output) > 0 {
+			if first, ok := output[0].(map[string]interface{}); ok {
+				if contentArr, ok := first["content"].([]interface{}); ok && len(contentArr) > 0 {
+					if block, ok := contentArr[0].(map[string]interface{}); ok {
+						if text, ok := block["text"].(string); ok {
+							return text, nil
+						}
 					}
 				}
 			}
